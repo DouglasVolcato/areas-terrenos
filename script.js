@@ -34,6 +34,13 @@ document.querySelectorAll('.whatsapp').forEach(link => {
     });
 });
 
+// Two identical runs meet at the halfway point. Only the original is read aloud.
+const ticker = document.querySelector('.ticker');
+const repeat = ticker.querySelector('ul').cloneNode(true);
+repeat.setAttribute('aria-hidden', 'true');
+ticker.append(repeat);
+ticker.classList.add('running');
+
 const steps = [...document.querySelectorAll('details')];
 steps.forEach((step, index) => {
     step.addEventListener('toggle', () => {

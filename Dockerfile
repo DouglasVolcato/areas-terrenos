@@ -2,7 +2,7 @@ FROM nginxinc/nginx-unprivileged:stable-alpine@sha256:f5116ed4606f3eb015dd4a8e28
 
 WORKDIR /usr/share/nginx/html
 COPY public/ ./public/
-COPY index.html style.css style.min.css script.js landscape.js atmosphere.js survey.js district.js image.jpeg robots.txt sitemap.xml ./
+COPY index.html style.css style.min.css script.js landscape.js atmosphere.js miniature.js district.js image.jpeg robots.txt sitemap.xml ./
 
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s \

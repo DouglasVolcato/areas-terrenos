@@ -1,5 +1,5 @@
 import {atmosphere} from './atmosphere.js';
-import {createSurvey} from './survey.js';
+import {createMiniature} from './miniature.js';
 
 const clamp = t => Math.max(0, Math.min(1, t));
 const mix = (a, b, t) => a + (b - a) * t;
@@ -13,11 +13,10 @@ export function createLandscape(sections, narrow, reduced, update) {
     const canvas = document.querySelector('#district');
     const model = document.querySelector('.miniature');
     const views = [...document.querySelectorAll('.view')];
-    const toggle = document.querySelector('.motion-control');
-    const flight = createSurvey(model.querySelector('.survey-flight'));
+    const miniature = createMiniature(model, update);
     let width, height, district, loading = false, failed = false;
     let sky, camera, heroVisible, intro, progress;
-    let paused = false, clock = 0, last = 0, frame, lastLayout = 0, skyTime = -1;
+    let clock = 0, last = 0, frame, lastLayout = 0, skyTime = -1;
     let reduceMotion = reduced.matches;
     let layoutPending = false;
     window.addEventListener('scroll', () => {layoutPending = true;}, {passive:true});
@@ -27,21 +26,21 @@ export function createLandscape(sections, narrow, reduced, update) {
     // parameters and a shared simulation clock, suspended on hidden tabs.
     function paint(now) {
         if (reduceMotion || document.hidden) return;
-        const dt = paused ? 0 : Math.min(.09, Math.max(0,now-last)/1000);
+        const dt = Math.min(.09, Math.max(0,now-last)/1000);
         last = now;
         clock += dt;
         pointer.x = mix(pointer.x,pointer.tx,1-Math.exp(-5*dt));
         pointer.y = mix(pointer.y,pointer.ty,1-Math.exp(-5*dt));
         const moving = now-lastLayout < 155;
-        if (heroVisible) flight.draw(clock);
-        if (sky && (!camera || paused || (!moving && clock-skyTime > .16))) {
+        if (heroVisible) miniature.draw(clock, pointer, 1 - ease(.015, .31, intro));
+        if (sky && (!camera || (!moving && clock-skyTime > .16))) {
             sky.draw(clock,pointer.x,pointer.y,progress);
             skyTime = clock;
         }
-        if (camera) district.draw({...camera, time:clock, pointer, paused, moving});
+        if (camera) district.draw({...camera, time:clock, pointer, moving});
     }
     function tick(now) {
-        if (paused || reduceMotion || document.hidden) return;
+        if (reduceMotion || document.hidden) return;
         const step = 1000 / (camera || narrow.matches ? 24 : 36);
         if (!layoutPending && now-last >= step-1 && (heroVisible || camera || sky)) paint(now);
         frame = requestAnimationFrame(tick);
@@ -49,16 +48,8 @@ export function createLandscape(sections, narrow, reduced, update) {
     function resume() {
         cancelAnimationFrame(frame);
         last = performance.now();
-        if (!document.hidden && !paused && !reduceMotion) frame = requestAnimationFrame(tick);
+        if (!document.hidden && !reduceMotion) frame = requestAnimationFrame(tick);
     }
-    toggle.addEventListener('click', () => {
-        paused = !paused;
-        document.body.classList.toggle('paused',paused);
-        toggle.title = paused ? 'Retomar animações' : 'Pausar animações';
-        toggle.setAttribute('aria-label',toggle.title);
-        resume();
-        update();
-    });
     document.addEventListener('visibilitychange', resume);
     window.addEventListener('pagehide', () => cancelAnimationFrame(frame));
     window.addEventListener('pageshow', resume);
@@ -143,7 +134,7 @@ export function createLandscape(sections, narrow, reduced, update) {
         if (width !== innerWidth || height !== innerHeight) {
             width = innerWidth;
             height = innerHeight;
-            flight.resize(model.offsetWidth);
+            miniature.resize(model.offsetWidth);
             if (sky === undefined && !reduceMotion) prepareSky();
             else sky?.resize(width,height);
         }
@@ -151,7 +142,6 @@ export function createLandscape(sections, narrow, reduced, update) {
         intro = clamp(scrollY / sections[0].offsetHeight);
         progress = scrollY / height;
         heroVisible = narrow.matches ? intro < 1 : intro < .52;
-        toggle.hidden = reduceMotion;
         relief.parentElement.style.setProperty('--sky-opacity',1 - .74 * ease(.05,.68,intro));
         if (reduceMotion || failed) {
             showPoster();

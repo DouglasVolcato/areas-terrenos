@@ -6,11 +6,11 @@ A página inicial ajuda proprietários do RS a avaliar uma negociação e conver
 
 | Capítulo | Leitura e ação | Cena |
 | --- | --- | --- |
-| 01 Início | Potencial, especialidade, conversa e caminho para o método | Drone sobre a maquete, feixe de levantamento e divisas em movimento |
+| 01 Início | Potencial, especialidade, conversa e caminho para o método | Balanço lateral da maquete, tráfego e divisas iluminadas |
 | 02 Avaliação | Metragem, preço e leitura técnica | Aproximação das quadras com trânsito, faróis e vegetação |
 | 03 Diferenciais | Consultar os cinco aspectos da análise e negociar | O volume de um edifício surge no lote. Cada item muda o enquadramento |
-| 04 Público-alvo | Identificar os três perfis e o foco no RS | Vista da avenida com fachadas iluminadas e cidade ao fundo |
-| 05 Contato | Segunda opinião, WhatsApp, telefone e CRECI | Horizonte, resumo dos conceitos e rodapé |
+| 04 Público-alvo | Identificar os três perfis e o foco no RS | Ícones em verde-menta, círculo do RS sobre a avenida e faixa de 12 frases |
+| 05 Contato | Segunda opinião, WhatsApp, telefone e CRECI | Horizonte e rodapé |
 
 ## Composição
 
@@ -23,11 +23,13 @@ O logotipo preserva o mapa com marcador e a tipografia da versão original. A pa
 
 ## Movimento e profundidade
 
-A ilustração de abertura fica nítida enquanto o drone percorre o terreno, as luzes avançam pelas divisas e os carros passam pelas ruas. O fundo usa um relevo de pontos e linhas em perspectiva. Partículas próximas e distantes reagem ao movimento do ponteiro. Uma máscara mantém o relevo atrás da base da maquete.
+Na abertura, a maquete oscila suavemente de um lado para o outro em ciclos de oito segundos. O mouse aumenta o giro e ajusta a inclinação. A câmera volta ao centro no início da rolagem. A base, o terreno e as fachadas têm profundidades distintas. A projeção do terreno também orienta os carros e as divisas. O fundo usa um relevo de pontos e linhas em perspectiva. Partículas próximas e distantes reagem ao movimento do ponteiro. Uma máscara mantém o relevo atrás da base da maquete.
 
 A rolagem nativa determina a posição da câmera. No computador, uma linha de varredura revela a geometria em WebGL. No celular, a câmera acompanha os espaços reservados para a cena entre os blocos de texto. Ao chegar aos diferenciais, a projeção cresce a partir do lote destacado. O trânsito e a vegetação continuam em movimento mesmo sem rolagem.
 
-Os módulos compartilham um relógio. O controle de pausa congela o voo, o tráfego, as partículas, os sinais e a oscilação da câmera. Âncoras e diferenciais continuam disponíveis. A animação para com a aba oculta. Com movimento reduzido, a página usa imagens estáticas e oculta o controle. Sem WebGL, as vistas internas usam imagens da mesma geometria e o voo de abertura pode continuar em Canvas 2D.
+Em Público-alvo, os títulos em Outfit 700, os ícones e o círculo do RS retomam a composição do site original. O rótulo do capítulo segue o padrão das demais seções. Os ícones, o destaque do RS e o fundo da faixa usam o verde-menta da marca. A faixa abaixo dos perfis se desloca da direita para a esquerda. O ciclo dura 36 segundos em telas maiores e 40 segundos em telas de até 600 px. A repetição visual fica oculta dos leitores de tela. Sem JavaScript ou com movimento reduzido, as 12 frases aparecem em colunas na ordem de leitura.
+
+Os módulos compartilham um relógio. Âncoras e diferenciais continuam disponíveis. A animação para com a aba oculta. Com movimento reduzido, a página usa imagens estáticas. Sem WebGL, as vistas internas usam imagens da mesma geometria e a ilustração de abertura mantém o deslocamento lateral com os carros e as divisas em Canvas 2D.
 
 O renderizador limita a resolução durante a rolagem e ajusta o custo das vistas em repouso conforme a duração dos quadros. Os 16 carros compartilham uma geometria e a folhagem usa uma textura gerada localmente. O fundo distante é projetado em um plano atrás das torres.
 

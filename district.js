@@ -607,19 +607,19 @@ export function createDistrict(canvas) {
         if (instanced) gl.drawArraysInstanced(mode,0,count,traffic.length);
         else gl.drawArrays(mode,0,count);
     }
-    function draw({width,height,x,y,size,chapter,mobile,time=0,pointer={x:.5,y:.5},moving=false,paused=false}) {
+    function draw({width,height,x,y,size,chapter,mobile,time=0,pointer={x:.5,y:.5},moving=false}) {
         // Favor sharp stills. On slow GPUs ease pixel cost after sustained
         // missed frames instead of continually resizing the backing store.
         const elapsed = time - lastDraw;
         lastDraw = time;
-        if (!moving && !paused && elapsed>0) {
+        if (!moving && elapsed>0) {
             if (elapsed>.072) lateFrames = Math.min(10,lateFrames+1);
             if (elapsed<.055) lateFrames = Math.max(0,lateFrames-.25);
             if (lateFrames>=6) lowDetail = true;
             if (lateFrames===0) lowDetail = false;
         }
         const detail = lowDetail ? 590000 : 1040000;
-        const limit = paused ? 1800000 : moving ? 245000 : mobile ? 480000 : detail;
+        const limit = moving ? 245000 : mobile ? 480000 : detail;
         const ratio = Math.min(Math.max(1.25,devicePixelRatio),1.75,Math.sqrt(limit/(width*height)));
         const w = Math.round(width*ratio), h = Math.round(height*ratio);
         if (w !== canvas.width || h !== canvas.height) {
@@ -627,7 +627,6 @@ export function createDistrict(canvas) {
             canvas.height = h;
             gl.viewport(0,0,w,h);
         }
-        if (paused) from = dest;
         const t = Math.min(1,(time-start)/.76);
         current = blend(from,dest,t*t*(3-2*t));
         const stops = [overview,blocksView,current,avenueView,streetView];
