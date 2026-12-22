@@ -69,9 +69,15 @@
                 <a href="#para-quem">Público-alvo</a>
                 <a href="#contato">Contato</a>
             </nav>
-            <a class="nav-contact whatsapp" href="https://wa.me/5551999813592?text=Ol%C3%A1%2C%20acessei%20o%20site%20e%20quero%20saber%20mais." target="_blank" rel="noopener">
-                <svg class="icon" aria-hidden="true"><use href="#whatsapp"/></svg>Falar no WhatsApp
+            <a class="nav-contact whatsapp" aria-label="Falar no WhatsApp" href="https://wa.me/5551999813592?text=Ol%C3%A1%2C%20acessei%20o%20site%20e%20quero%20saber%20mais." target="_blank" rel="noopener">
+                <svg class="icon" aria-hidden="true"><use href="#whatsapp"/></svg><span><span class="contact-verb">Falar no </span>WhatsApp</span>
             </a>
+            <button class="motion-control" type="button" hidden aria-label="Pausar animações" title="Pausar animações">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path class="pause-icon" d="M9 6v12M15 6v12"/>
+                    <path class="play-icon" d="M7 5 18 12 7 19Z"/>
+                </svg>
+            </button>
             <button class="menu" aria-expanded="false" aria-controls="navegacao" aria-label="Abrir menu"><span></span><span></span></button>
         </div>
     </header>
@@ -95,6 +101,7 @@
                 </div>
                 <div class="miniature">
                     <img class="model" src="public/loteamento.webp" alt="Maquete ilustrativa de um loteamento urbano com ruas arborizadas, lotes demarcados e edifícios." width="1536" height="1024" fetchpriority="high">
+                    <canvas class="survey-flight" aria-hidden="true"></canvas>
                     <div class="marker" aria-hidden="true">
                         <span class="signal"></span>
                         <svg viewBox="0 0 66 84" fill="none">

@@ -1,3 +1,6 @@
+import {atmosphere} from './atmosphere.js';
+import {createSurvey} from './survey.js';
+
 const clamp = t => Math.max(0, Math.min(1, t));
 const mix = (a, b, t) => a + (b - a) * t;
 function ease(a, b, x) {
@@ -5,75 +8,102 @@ function ease(a, b, x) {
     return t * t * (3 - 2 * t);
 }
 
-// The distant survey mesh only needs repainting when the viewport changes.
-function drawRelief(canvas, width, height) {
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    const ratio = Math.min(devicePixelRatio, 1.75);
-    canvas.width = width * ratio;
-    canvas.height = height * ratio;
-    ctx.scale(ratio, ratio);
-    let seed = 731;
-    const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-    for (let i = 0; i < width * height / 1120; i++) {
-        const x = random() * width;
-        const y = random() * height;
-        const r = .3 + random() ** 3 * .95;
-        ctx.fillStyle = 'rgba(89,213,236,' + ((x / width + .23) * (.15 + .62 * random())) + ')';
-        ctx.beginPath();
-        ctx.arc(x, y, r, 0, Math.PI * 2);
-        ctx.fill();
-    }
-    const color = ctx.createLinearGradient(0, 0, width, 0);
-    color.addColorStop(0, '#13878e');
-    color.addColorStop(.38, '#0b525e');
-    color.addColorStop(.68, '#0cb5bc');
-    color.addColorStop(1, '#0f7b9f');
-    ctx.strokeStyle = color;
-    ctx.lineWidth = .7;
-    const span = Math.min(width, height * 1.85);
-    const cols = Math.ceil(width / 28);
-    const rows = 33;
-    const point = (i, j) => {
-        const z = j / rows;
-        const u = .5 + (i / cols - .5) * (1 + z * 1.3);
-        const h = Math.sin(u * 12 - z * 3.5 + 1.1) * .046
-            + Math.sin(u * 23 + z * 6) * .034 + Math.cos(u * 39 - z * 3.5) * .013
-            + Math.cos(u * 6.5 + z * 3) * .064;
-        return [u * width, height * .815 + (z * z * .34 - h * .58 + z * .075) * span];
-    };
-    let prev;
-    for (let j = 0; j <= rows; j++) {
-        const row = Array.from({length: cols + 1}, (_, i) => point(i, j));
-        ctx.beginPath();
-        row.forEach(([x, y], i) => {
-            if (!i) return;
-            ctx.moveTo(...row[i - 1]);
-            ctx.lineTo(x, y);
-            if (prev) {
-                ctx.lineTo(...prev[i]);
-                if ((i + j) % 2) ctx.lineTo(...row[i - 1]);
-                else { ctx.moveTo(x, y); ctx.lineTo(...prev[i - 1]); }
-            }
-        });
-        ctx.globalAlpha = .34 * (1 - j / rows) ** 1.6;
-        ctx.stroke();
-        prev = row;
-    }
-}
-
 export function createLandscape(sections, narrow, reduced, update) {
     const relief = document.querySelector('#relief');
     const canvas = document.querySelector('#district');
     const model = document.querySelector('.miniature');
     const views = [...document.querySelectorAll('.view')];
+    const toggle = document.querySelector('.motion-control');
+    const flight = createSurvey(model.querySelector('.survey-flight'));
     let width, height, district, loading = false, failed = false;
+    let sky, camera, heroVisible, intro, progress;
+    let paused = false, clock = 0, last = 0, frame, lastLayout = 0, skyTime = -1;
+    let reduceMotion = reduced.matches;
+    let layoutPending = false;
+    window.addEventListener('scroll', () => {layoutPending = true;}, {passive:true});
+    const pointer = {x:.5, y:.5, tx:.5, ty:.5};
+
+    // Only the layout pass reads the DOM. Idle animations use cached camera
+    // parameters and a shared simulation clock, suspended on hidden tabs.
+    function paint(now) {
+        if (reduceMotion || document.hidden) return;
+        const dt = paused ? 0 : Math.min(.09, Math.max(0,now-last)/1000);
+        last = now;
+        clock += dt;
+        pointer.x = mix(pointer.x,pointer.tx,1-Math.exp(-5*dt));
+        pointer.y = mix(pointer.y,pointer.ty,1-Math.exp(-5*dt));
+        const moving = now-lastLayout < 155;
+        if (heroVisible) flight.draw(clock);
+        if (sky && (!camera || paused || (!moving && clock-skyTime > .16))) {
+            sky.draw(clock,pointer.x,pointer.y,progress);
+            skyTime = clock;
+        }
+        if (camera) district.draw({...camera, time:clock, pointer, paused, moving});
+    }
+    function tick(now) {
+        if (paused || reduceMotion || document.hidden) return;
+        const step = 1000 / (camera || narrow.matches ? 24 : 36);
+        if (!layoutPending && now-last >= step-1 && (heroVisible || camera || sky)) paint(now);
+        frame = requestAnimationFrame(tick);
+    }
+    function resume() {
+        cancelAnimationFrame(frame);
+        last = performance.now();
+        if (!document.hidden && !paused && !reduceMotion) frame = requestAnimationFrame(tick);
+    }
+    toggle.addEventListener('click', () => {
+        paused = !paused;
+        document.body.classList.toggle('paused',paused);
+        toggle.title = paused ? 'Retomar animações' : 'Pausar animações';
+        toggle.setAttribute('aria-label',toggle.title);
+        resume();
+        update();
+    });
+    document.addEventListener('visibilitychange', resume);
+    window.addEventListener('pagehide', () => cancelAnimationFrame(frame));
+    window.addEventListener('pageshow', resume);
+    window.addEventListener('pointermove', event => {
+        if (event.pointerType !== 'mouse') return;
+        pointer.tx = event.clientX / width;
+        pointer.ty = event.clientY / height;
+    }, {passive:true});
+    document.documentElement.addEventListener('pointerleave', () => {
+        pointer.tx = pointer.ty = .5;
+    });
+    function prepareSky() {
+        try {
+            sky = atmosphere(relief);
+            sky?.resize(width,height);
+        } catch (error) {
+            console.warn('Relevo estático em uso.',error);
+        }
+        relief.parentElement.classList.toggle('live-sky',Boolean(sky));
+    }
+    relief.addEventListener('webglcontextlost', event => {
+        event.preventDefault();
+        sky = null;
+        relief.parentElement.classList.remove('live-sky');
+    });
+    relief.addEventListener('webglcontextrestored', () => {prepareSky(); update();});
     function resetModel() {
         model.style.removeProperty('translate');
         model.style.removeProperty('--cut');
         model.style.removeProperty('--beam');
+        model.classList.remove('sweeping');
+    }
+    function clearBehindModel() {
+        // Keep the terrain behind the cutaway even with screen blending.
+        if (!heroVisible) {
+            relief.parentElement.style.setProperty('--clearance','none');
+            return;
+        }
+        const rect = model.getBoundingClientRect();
+        const x=rect.left+rect.width*.54, y=rect.top+rect.height*.48;
+        const mask = 'radial-gradient(ellipse '+rect.width*.69+'px '+rect.height*.8+'px at '+x+'px '+y+'px, transparent 65%, black 90%)';
+        relief.parentElement.style.setProperty('--clearance',mask);
     }
     function showPoster() {
+        camera = null;
         canvas.style.opacity = 0;
         document.body.classList.remove('has-scene');
         document.body.classList.add('static-scene');
@@ -82,7 +112,7 @@ export function createLandscape(sections, narrow, reduced, update) {
     function load() {
         loading = true;
         import('./district.js').then(({createDistrict}) => {
-            district = createDistrict(canvas, update);
+            district = createDistrict(canvas);
             if (!district) failed = true;
             update();
         }).catch(error => {
@@ -101,19 +131,37 @@ export function createLandscape(sections, narrow, reduced, update) {
         loading = failed = false;
         update();
     });
-    reduced.addEventListener('change', update);
+    reduced.addEventListener('change', event => {
+        reduceMotion = event.matches;
+        if (!reduceMotion && sky === undefined) prepareSky();
+        resume();
+        update();
+    });
     new ResizeObserver(update).observe(document.querySelector('main'));
     function draw() {
+        layoutPending = false;
         if (width !== innerWidth || height !== innerHeight) {
             width = innerWidth;
             height = innerHeight;
-            drawRelief(relief, width, height);
+            flight.resize(model.offsetWidth);
+            if (sky === undefined && !reduceMotion) prepareSky();
+            else sky?.resize(width,height);
         }
-        const intro = clamp(scrollY / sections[0].offsetHeight);
-        relief.style.opacity = 1 - .69 * ease(.05, .68, intro);
-        if (reduced.matches || failed) return showPoster();
+        lastLayout = performance.now();
+        intro = clamp(scrollY / sections[0].offsetHeight);
+        progress = scrollY / height;
+        heroVisible = narrow.matches ? intro < 1 : intro < .52;
+        toggle.hidden = reduceMotion;
+        relief.parentElement.style.setProperty('--sky-opacity',1 - .74 * ease(.05,.68,intro));
+        if (reduceMotion || failed) {
+            showPoster();
+            heroVisible = intro < 1;
+            clearBehindModel();
+            paint(lastLayout);
+            return;
+        }
         if (!loading) load();
-        if (!district) return;
+        if (!district) { clearBehindModel(); paint(lastLayout); return; }
         document.body.classList.remove('static-scene');
         document.body.classList.add('has-scene');
         const rects = views.map(v => v.getBoundingClientRect());
@@ -154,6 +202,7 @@ export function createLandscape(sections, narrow, reduced, update) {
             // A sweep reveals the live plan from below. Each side of the line
             // shows one representation only, even when scrolling backwards.
             const cut = ease(.035, .51, intro);
+            model.classList.toggle('sweeping',cut>0);
             const modelHeight = model.offsetHeight;
             const localY = mix(modelHeight * 1.09, -modelHeight * .18, cut);
             const lineY = model.offsetTop - .49 * modelHeight + localY - (y - radiusY);
@@ -165,14 +214,21 @@ export function createLandscape(sections, narrow, reduced, update) {
                 sweep = ', linear-gradient(transparent ' + (lineY-9) + 'px, black ' + (lineY+9) + 'px)';
             }
         }
+        clearBehindModel();
         canvas.style.opacity = opacity;
-        if (!opacity) return;
+        if (!opacity) {
+            camera = null;
+            paint(lastLayout);
+            return;
+        }
         // Limit GPU work to the visible ellipse, including on tall phones.
         canvas.style.width = radiusX * 2 + 'px';
         canvas.style.height = radiusY * 2 + 'px';
         canvas.style.transform = 'translate(' + (x-radiusX) + 'px,' + (y-radiusY) + 'px)';
         canvas.style.maskImage = 'radial-gradient(ellipse 50% 50%, black 42%, transparent 98%)' + sweep;
-        district.draw({width: radiusX*2, height: radiusY*2, x: radiusX, y: radiusY, size, chapter, mobile});
+        camera = {width: radiusX*2, height: radiusY*2, x: radiusX, y: radiusY, size, chapter, mobile};
+        paint(lastLayout);
     }
-    return {draw, select: index => district?.select(index)};
+    resume();
+    return {draw, select: index => district?.select(index,clock)};
 }
