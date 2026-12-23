@@ -18,7 +18,7 @@
     gtag('event', 'conversion', {'send_to': 'AW-380896150/ZaaSCLar_usbEJaH0LUB'});
     </script>
 
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     
     <!-- SEO Meta Tags -->
     <title>Avaliação e Venda de Terrenos Urbanos no RS | Volcato</title>
@@ -39,10 +39,11 @@
     <link rel="icon" href="public/volcato.svg" type="image/svg+xml">
     <link rel="stylesheet" href="style.css">
     <script defer src="script.js"></script>
-    <noscript><style>.menu { display: none; } .view::before { display: block; }</style></noscript>
+    <noscript><style>.menu { display: none; }</style></noscript>
 </head>
 <body>
     <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <symbol id="motion" viewBox="0 0 24 24"><path d="M9 5.8v12.4a1 1 0 0 0 1.5.85l10-6.2a1 1 0 0 0 0-1.7l-10-6.2a1 1 0 0 0-1.5.85Z M5 7v10 M2 10v4"/></symbol>
         <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
         <symbol id="diagonal" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
         <symbol id="whatsapp" viewBox="0 0 24 24">
@@ -84,14 +85,29 @@
             </a>
             <nav id="navegacao" aria-label="Principal">
                 <a href="#inicio" aria-current="location">Início</a>
+                <a href="#avaliacao">Avaliação</a>
                 <a href="#diferenciais">Diferenciais</a>
                 <a href="#para-quem">Público-alvo</a>
                 <a href="#contato">Contato</a>
             </nav>
-            <a class="nav-contact whatsapp" aria-label="Falar no WhatsApp" href="https://wa.me/5551999813592?text=Ol%C3%A1%2C%20acessei%20o%20site%20e%20quero%20saber%20mais." target="_blank" rel="noopener">
-                <svg class="icon" aria-hidden="true"><use href="#whatsapp"/></svg>Falar no WhatsApp
-            </a>
-            <button class="menu" aria-expanded="false" aria-controls="navegacao" aria-label="Abrir menu"><span></span><span></span></button>
+            <div class="top-actions">
+                <a class="nav-contact whatsapp" aria-label="Falar no WhatsApp" href="https://wa.me/5551999813592?text=Ol%C3%A1%2C%20acessei%20o%20site%20e%20quero%20saber%20mais." target="_blank" rel="noopener">
+                    <svg class="icon" aria-hidden="true"><use href="#whatsapp"/></svg><span><span class="contact-prefix">Falar no </span>WhatsApp</span>
+                </a>
+                <div class="motion" hidden>
+                    <button type="button" class="motion-button" aria-label="Configurar animações" title="Configurar animações" aria-expanded="false" aria-controls="efeitos">
+                        <svg class="icon" aria-hidden="true"><use href="#motion"/></svg>
+                    </button>
+                    <fieldset id="efeitos" hidden>
+                        <legend>Animações</legend>
+                        <label><input type="radio" name="motion" value="auto" checked>Automáticas <small></small></label>
+                        <label><input type="radio" name="motion" value="full">Completas</label>
+                        <label><input type="radio" name="motion" value="light">Leves</label>
+                        <label><input type="radio" name="motion" value="off">Pausadas</label>
+                    </fieldset>
+                </div>
+                <button class="menu" aria-expanded="false" aria-controls="navegacao" aria-label="Abrir menu"><span></span><span></span></button>
+            </div>
         </div>
     </header>
 
@@ -103,20 +119,30 @@
     <main>
         <section id="inicio" class="chapter hero" aria-labelledby="titulo" tabindex="-1">
             <div class="wrap hero-inner">
-                <div class="intro">
-                    <p class="eyebrow">Especialista em áreas e terrenos urbanos no RS</p>
+                <div class="headline">
+                    <p class="eyebrow">Áreas e terrenos urbanos no RS</p>
                     <h1 id="titulo">Sua área ou terreno<br> vale mais do que<br> <em>você imagina.</em></h1>
-                    <p class="lead">Descubra o potencial real do seu imóvel com análise técnica, viabilidade de mercado e conexão segura com as melhores urbanizadoras, incorporadoras e investidores.</p>
+                </div>
+                <div class="intro">
+                    <p class="lead">Descubra o potencial do seu imóvel com análise técnica, estudo de viabilidade e conexão direta com urbanizadoras, incorporadoras e investidores.</p>
                     <div class="actions">
                         <a class="primary" href="#contato">Iniciar conversa <svg class="icon" aria-hidden="true"><use href="#diagonal"/></svg></a>
-                        <a class="learn" href="#avaliacao"><span><svg class="icon down" aria-hidden="true"><use href="#arrow"/></svg></span>Saiba como funciona</a>
+                        <a class="learn" href="#avaliacao">Como funciona <svg class="icon down" aria-hidden="true"><use href="#arrow"/></svg></a>
                     </div>
                 </div>
                 <div class="miniature">
+                    <div class="survey-grid" aria-hidden="true"></div>
                     <div class="model-rig">
                         <img class="model" src="public/loteamento.webp" alt="Maquete ilustrativa de um loteamento urbano com ruas arborizadas, lotes demarcados e edifícios." width="1536" height="1024" fetchpriority="high">
                         <canvas class="model-surface" aria-hidden="true"></canvas>
                         <div class="landmarks" aria-hidden="true">
+                            <svg class="boundary" viewBox="0 0 1536 1024" fill="none" stroke="currentColor" stroke-width="2">
+                                <path opacity=".67" d="M-18 488 881 1093 1560 462" stroke-dasharray="7 8"/>
+                                <path d="m-28 499 35-42m834 605 61 48m-46 6 51-52m630-627 41 42"/>
+                                <g fill="#05252a" stroke-width="3">
+                                    <circle cx="-18" cy="488" r="8"/><circle cx="881" cy="1093" r="8"/><circle cx="1560" cy="462" r="8"/>
+                                </g>
+                            </svg>
                             <canvas class="traffic"></canvas>
                             <div class="marker">
                                 <span class="signal"></span>
@@ -261,7 +287,7 @@
         <section id="contato" class="chapter contact" aria-labelledby="conversa">
             <div class="wrap">
                 <p class="eyebrow">05 &nbsp; / &nbsp; Contato</p>
-                <h2 id="conversa">Vamos conversar sobre<br> <em>sua área ou terreno?</em></h2>
+                <h2 id="conversa">Vamos conversar <em>sobre sua área ou terreno?</em></h2>
                 <p class="lead">Antes de tomar uma decisão, busque uma segunda opinião profissional. Fale diretamente comigo pelo WhatsApp.</p>
                 <a class="primary whatsapp" href="https://wa.me/5551999813592?text=Ol%C3%A1%2C%20acessei%20o%20site%20e%20quero%20saber%20mais." target="_blank" rel="noopener">
                     <svg class="icon" aria-hidden="true"><use href="#whatsapp"/></svg>Iniciar conversa estratégica
@@ -282,7 +308,7 @@
                     <p>Conectamos proprietários de áreas e terrenos no RS com as melhores oportunidades do mercado imobiliário.</p>
                 </div>
                 <nav aria-label="Links rápidos">
-                    <a href="#inicio">Início</a><a href="#diferenciais">Diferenciais</a><a href="#para-quem">Público-alvo</a><a href="#contato">Contato</a>
+                    <a href="#inicio">Início</a><a href="#avaliacao">Avaliação</a><a href="#diferenciais">Diferenciais</a><a href="#para-quem">Público-alvo</a><a href="#contato">Contato</a>
                 </nav>
             </div>
             <p class="keywords">Vender área urbana <span>·</span> Avaliação estratégica <span>·</span> Vender terreno urbano</p>

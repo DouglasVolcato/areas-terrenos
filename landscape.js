@@ -8,7 +8,7 @@ function ease(a, b, x) {
     return t * t * (3 - 2 * t);
 }
 
-export function createLandscape(sections, narrow, reduced, update) {
+export function createLandscape(sections, update) {
     const relief = document.querySelector('#relief');
     const canvas = document.querySelector('#district');
     const model = document.querySelector('.miniature');
@@ -17,7 +17,13 @@ export function createLandscape(sections, narrow, reduced, update) {
     let width, height, district, loading = false, failed = false;
     let sky, camera, heroVisible, intro, progress;
     let clock = 0, last = 0, frame, lastLayout = 0, skyTime = -1;
-    let reduceMotion = reduced.matches;
+    let mode, mobile, activeView, selected = 0;
+    function showView(view) {
+        if (activeView === view) return;
+        activeView?.classList.remove('rendering');
+        activeView = view;
+        activeView?.classList.add('rendering');
+    }
     let layoutPending = false;
     window.addEventListener('scroll', () => {layoutPending = true;}, {passive:true});
     const pointer = {x:.5, y:.5, tx:.5, ty:.5};
@@ -25,30 +31,37 @@ export function createLandscape(sections, narrow, reduced, update) {
     // Only the layout pass reads the DOM. Idle animations use cached camera
     // parameters and a shared simulation clock, suspended on hidden tabs.
     function paint(now) {
-        if (reduceMotion || document.hidden) return;
+        if (mode === 'off' || document.hidden) return;
         const dt = Math.min(.09, Math.max(0,now-last)/1000);
         last = now;
         clock += dt;
         pointer.x = mix(pointer.x,pointer.tx,1-Math.exp(-5*dt));
         pointer.y = mix(pointer.y,pointer.ty,1-Math.exp(-5*dt));
         const moving = now-lastLayout < 155;
-        if (heroVisible) miniature.draw(clock, pointer, 1 - ease(.015, .31, intro));
-        if (sky && (!camera || (!moving && clock-skyTime > .16))) {
+        if (heroVisible) miniature.draw(clock, pointer, 1 - ease(.015, .31, intro), mode === 'light');
+        if (mode === 'light') return;
+        if (sky && (heroVisible || (!moving && clock-skyTime > .2))) {
             sky.draw(clock,pointer.x,pointer.y,progress);
             skyTime = clock;
         }
         if (camera) district.draw({...camera, time:clock, pointer, moving});
     }
     function tick(now) {
-        if (reduceMotion || document.hidden) return;
-        const step = 1000 / (camera || narrow.matches ? 24 : 36);
+        if (mode === 'off' || document.hidden) return;
+        if (mode === 'light' && !heroVisible) {
+            frame = null;
+            return;
+        }
+        const fps = mode === 'light' ? 12 : (camera || mobile ? 24 : 36);
+        const step = 1000 / fps;
         if (!layoutPending && now-last >= step-1 && (heroVisible || camera || sky)) paint(now);
         frame = requestAnimationFrame(tick);
     }
     function resume() {
         cancelAnimationFrame(frame);
         last = performance.now();
-        if (!document.hidden && !reduceMotion) frame = requestAnimationFrame(tick);
+        frame = null;
+        if (!document.hidden && mode !== 'off') frame = requestAnimationFrame(tick);
     }
     document.addEventListener('visibilitychange', resume);
     window.addEventListener('pagehide', () => cancelAnimationFrame(frame));
@@ -66,6 +79,7 @@ export function createLandscape(sections, narrow, reduced, update) {
             sky = atmosphere(relief);
             sky?.resize(width,height);
         } catch (error) {
+            sky = null;
             console.warn('Relevo estático em uso.',error);
         }
         relief.parentElement.classList.toggle('live-sky',Boolean(sky));
@@ -75,7 +89,7 @@ export function createLandscape(sections, narrow, reduced, update) {
         sky = null;
         relief.parentElement.classList.remove('live-sky');
     });
-    relief.addEventListener('webglcontextrestored', () => {prepareSky(); update();});
+    relief.addEventListener('webglcontextrestored', () => {sky = undefined; update();});
     function resetModel() {
         model.style.removeProperty('translate');
         model.style.removeProperty('--cut');
@@ -97,13 +111,18 @@ export function createLandscape(sections, narrow, reduced, update) {
         camera = null;
         canvas.style.opacity = 0;
         document.body.classList.remove('has-scene');
-        document.body.classList.add('static-scene');
+        showView(null);
         resetModel();
     }
     function load() {
         loading = true;
         import('./district.js').then(({createDistrict}) => {
+            if (mode !== 'full') {
+                loading = false;
+                return;
+            }
             district = createDistrict(canvas);
+            district?.select(selected,clock);
             if (!district) failed = true;
             update();
         }).catch(error => {
@@ -122,40 +141,47 @@ export function createLandscape(sections, narrow, reduced, update) {
         loading = failed = false;
         update();
     });
-    reduced.addEventListener('change', event => {
-        reduceMotion = event.matches;
-        if (!reduceMotion && sky === undefined) prepareSky();
+    // Light mode keeps the surveyed edges and cars on a stationary 2D plan.
+    // Only full mode requests WebGL contexts or follows the pointer and scroll.
+    function setMotion(next) {
+        if (mode === next) return;
+        mode = next;
+        miniature.reset();
+        showPoster();
         resume();
         update();
-    });
-    new ResizeObserver(update).observe(document.querySelector('main'));
+    }
+    if ('ResizeObserver' in window) new ResizeObserver(update).observe(document.querySelector('main'));
     function draw() {
         layoutPending = false;
-        if (width !== innerWidth || height !== innerHeight) {
+        const resized = width !== innerWidth || height !== innerHeight;
+        if (resized) {
             width = innerWidth;
             height = innerHeight;
             miniature.resize(model.offsetWidth);
-            if (sky === undefined && !reduceMotion) prepareSky();
-            else sky?.resize(width,height);
+            mobile = getComputedStyle(sections[0]).getPropertyValue('--stacked').trim() === '1';
+            sky?.resize(width,height);
         }
+        if (mode === 'full' && sky === undefined) prepareSky();
         lastLayout = performance.now();
         intro = clamp(scrollY / sections[0].offsetHeight);
         progress = scrollY / height;
-        heroVisible = narrow.matches ? intro < 1 : intro < .52;
+        heroVisible = intro < (mobile ? 1 : .52);
         relief.parentElement.style.setProperty('--sky-opacity',1 - .74 * ease(.05,.68,intro));
-        if (reduceMotion || failed) {
-            showPoster();
-            heroVisible = intro < 1;
+        if (mode !== 'full' || failed) {
+            if (failed) showPoster();
+            const bounds = model.getBoundingClientRect();
+            heroVisible = bounds.bottom > 0 && bounds.top < height;
+            if (mode === 'light' && heroVisible && !frame) resume();
             clearBehindModel();
             paint(lastLayout);
             return;
         }
-        if (!loading) load();
+        // Leave the hero responsive while the heavier district geometry is idle.
+        if (!loading && scrollY > 0) load();
         if (!district) { clearBehindModel(); paint(lastLayout); return; }
-        document.body.classList.remove('static-scene');
         document.body.classList.add('has-scene');
         const rects = views.map(v => v.getBoundingClientRect());
-        const mobile = narrow.matches;
         let sweep = '';
         let x, y, size, chapter, opacity, radiusX, radiusY;
         if (mobile) {
@@ -164,14 +190,16 @@ export function createLandscape(sections, narrow, reduced, update) {
             const closest = mid.map(v => Math.abs(v - height / 2));
             const i = closest.indexOf(Math.min(...closest));
             const rect = rects[i];
-            x = width / 2;
+            x = rect.left + rect.width / 2;
             y = mid[i];
-            size = Math.min(width * .94, rect.height * 1.5);
+            size = Math.min(rect.width * .96, rect.height * 1.45);
             radiusX = size * .69;
             radiusY = rect.height * .53;
             chapter = i + 1 + .7 * clamp(.5 - y / height) - .4 * clamp(y / height - .5);
             opacity = rect.bottom > 0 && rect.top < height ? 1 : 0;
+            showView(opacity ? views[i] : null);
         } else {
+            showView(null);
             // Move the lens continuously, changing sides in the space between chapters.
             const centers = rects.map(r => r.top + r.height / 2);
             const middle = height * .53;
@@ -179,11 +207,12 @@ export function createLandscape(sections, narrow, reduced, update) {
             const side = shift(0) - shift(1);
             const end = ease(height, height * .39, sections[4].getBoundingClientRect().top);
             const right = rects[0].left + rects[0].width / 2;
-            x = mix(right, width - right, side);
+            const left = rects[1].left + rects[1].width / 2;
+            x = mix(right, left, side);
             y = height * mix(.47, .53, intro);
-            size = Math.min(width * .51, height * .86, 1000);
+            size = Math.min(rects[0].width * 1.15, height * .86, 1340);
             radiusX = size * .61;
-            radiusY = height * .54;
+            radiusY = Math.min(height * .54, size * .73);
             const approach = clamp((middle - centers[0]) / (centers[1] - centers[0]));
             const descent = clamp((middle - centers[1]) / (centers[2] - centers[1]));
             chapter = ease(.1, 1, scrollY / (scrollY + centers[0] - middle)) + approach + descent + end;
@@ -194,9 +223,10 @@ export function createLandscape(sections, narrow, reduced, update) {
             const cut = ease(.035, .51, intro);
             model.classList.toggle('sweeping',cut>0);
             const modelHeight = model.offsetHeight;
-            const localY = mix(modelHeight * 1.09, -modelHeight * .18, cut);
-            const lineY = model.offsetTop - .49 * modelHeight + localY - (y - radiusY);
-            model.style.translate = '0 ' + Math.min(scrollY, height) + 'px';
+            const localY = mix(modelHeight * 1.12, -modelHeight * .28, cut);
+            const shiftY = Math.min(scrollY, height);
+            const lineY = model.offsetTop + shiftY - scrollY + localY - (y - radiusY);
+            model.style.translate = '0 ' + shiftY + 'px';
             model.style.setProperty('--cut', localY + 'px');
             model.style.setProperty('--beam', 2.6 * Math.sin(Math.PI * cut));
             opacity *= ease(0, .09, cut);
@@ -219,6 +249,9 @@ export function createLandscape(sections, narrow, reduced, update) {
         camera = {width: radiusX*2, height: radiusY*2, x: radiusX, y: radiusY, size, chapter, mobile};
         paint(lastLayout);
     }
-    resume();
-    return {draw, select: index => district?.select(index,clock)};
+    function select(index) {
+        selected = index;
+        district?.select(index,clock);
+    }
+    return {draw, select, setMotion};
 }

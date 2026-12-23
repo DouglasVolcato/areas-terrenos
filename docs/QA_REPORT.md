@@ -1,8 +1,28 @@
 # Validação visual e funcional · Volcato
 
-Página inicial em 22 de dezembro de 2026. A abertura, os perfis e a faixa de frases foram retestados sobre a revisão bcc3695. As verificações das demais seções registram a refatoração anterior. Nenhuma publicação foi feita. Ambiente Linux, Chrome 158.0.8127.107, Playwright, fuso America/Sao_Paulo, Inter e Outfit locais, tema escuro e WebGL 2 por software via SwiftShader.
+## Revisão de 23 de dezembro de 2026
 
-## Antes e depois
+Capturas da versão local em [monitor de 1440 × 900](qa/revisao-desktop.jpg), [tablet de 1024 × 1366](qa/revisao-tablet.jpg), [celular de 390 × 844](qa/revisao-celular.jpg) e [celular deitado de 844 × 390](qa/revisao-horizontal.jpg). O [painel de animações](qa/revisao-animacoes.jpg) mostra a escolha automática com redução de movimento ativa.
+
+Os testes usaram Chrome 158.0.8127.107 no Linux, Playwright e WebGL por software. As requisições externas foram interceptadas. Não houve publicação nem testes em aparelhos físicos, Safari ou Firefox.
+
+| Verificação | Resultado |
+| --- | --- |
+| Layout | Nos modos completo e leve, 39 tamanhos de 320 × 568 a 3840 × 2160 sem rolagem horizontal, sobreposição entre maquete e texto ou botões da abertura abaixo da primeira tela. |
+| Tamanhos intermediários | Com os efeitos pausados, a medição de 368 combinações de largura e altura confirmou que as duas ações continuam na primeira tela, na mesma linha e sem rolagem horizontal. |
+| Texto e zoom | Conferido o cabeçalho com a fonte raiz a 200% em 320, 390, 768, 1024 e 1440 px. A simulação de zoom usou 720 × 450 CSS px e DPR 2. |
+| Navegação | Testados o menu por toque, a alternância de orientação, o retorno do foco com Esc, os cinco diferenciais pelo teclado, os destinos de WhatsApp e o percurso de ida e volta entre capítulos. |
+| Animações | Com redução de movimento ou economia de dados simulada, o Canvas 2D produziu quadros diferentes sem iniciar WebGL. O modo completo pôde ser escolhido mesmo com redução ativa. Ao pausar, o Canvas parou de mudar e o navegador registrou zero animações CSS. As preferências foram recuperadas após recarregar. |
+| Recursos indisponíveis | Conferidos separadamente o site sem WebGL, sem contextos Canvas e sem JavaScript. As imagens de reserva apareceram. Perda e restauração dos contextos da abertura e das quadras testadas com a extensão WebGL de simulação. |
+| Integridade | Sem exceções de página nos testes. Sintaxe dos cinco scripts e espaços no diff conferidos. |
+
+## Histórico de 22 de dezembro de 2026
+
+As capturas, medições e descrições abaixo representam a versão anterior, na qual a preferência de movimento reduzido ainda parava todas as animações.
+
+A abertura, os perfis e a faixa de frases foram retestados sobre a revisão bcc3695. As verificações das demais seções registram a refatoração anterior. Nenhuma publicação foi feita. Ambiente Linux, Chrome 158.0.8127.107, Playwright, fuso America/Sao_Paulo, Inter e Outfit locais, tema escuro e WebGL 2 por software via SwiftShader.
+
+### Antes e depois
 
 | Tela | Antes | Depois |
 | --- | --- | --- |
@@ -12,7 +32,7 @@ Página inicial em 22 de dezembro de 2026. A abertura, os perfis e a faixa de fr
 
 A [prévia em vídeo](qa/percurso.mp4) mostra 29 segundos no Chrome. A maquete completa um ciclo sem interação antes de começar a rolagem programada. A faixa de Público-alvo aparece entre 17,5 e 25,5 segundos. Os 580 quadros foram capturados com o relógio controlado e codificados a 20 quadros por segundo. A prévia não mede o desempenho em tempo real. As capturas anteriores foram reduzidas para comparação. [Percurso pelos capítulos](qa/percurso.webp) e [amostras da rolagem](qa/rolagem.webp) mostram a experiência no navegador. As amostras estão em ordem de leitura, com uma vista extra da transição entre 0% e 25%.
 
-## Verificações executadas
+### Verificações executadas
 
 | Verificação | Resultado observado |
 | --- | --- |
@@ -30,7 +50,7 @@ A [prévia em vídeo](qa/percurso.mp4) mostra 29 segundos no Chrome. A maquete c
 | Contato e conversões | Os dois links de WhatsApp apontam para 5551999813592, com a mensagem original. Telefone, CRECI 12202 e estado preservados. Conferidos os identificadores dos eventos de visualização e de clique no dataLayer. Os serviços externos foram interceptados nos testes. |
 | Integridade | Verificação de sintaxe com Node nos cinco scripts, git diff --check e navegação sem exceções de página, erros WebGL ou respostas HTTP locais de erro. |
 
-## Movimento da maquete de abertura
+### Movimento da maquete de abertura
 
 O [ciclo de oito segundos](qa/balanco.webp) foi registrado em 0, 2, 4, 6 e 8 segundos. O terreno e as fachadas giram em torno do centro, passam pelos dois extremos e retornam à posição inicial. O ângulo horizontal automático é de aproximadamente 3,5° para cada lado. O ponteiro acrescenta até 2,5° ao giro. O marcador fica em pé, com a base alinhada ao terreno.
 
@@ -47,18 +67,18 @@ No computador, mover o ponteiro para os dois extremos ampliou a rotação. A câ
 
 O desempenho com renderização por software varia conforme a carga. No teste anterior da cena dos diferenciais, a taxa observada foi de 15,5 quadros/s em 1440 × 900 e 19,9 quadros/s em 390 × 844.
 
-## Ajustes verificados
+### Ajustes verificados
 
 1. Afastados o título e a maquete e reduzida a altura da malha no fundo. Corrigida a sobreposição entre a arte inicial e a cena durante a rolagem.
 2. Melhorado o contraste nos pontos em que a câmera muda de lado. O contorno de foco do acordeão envolve também a explicação aberta.
 3. A malha de pontos fica atrás da base da maquete. O shader usa identificadores de material constantes por face para evitar riscos em movimento. A geometria sob o asfalto perdeu as faces ocultas. O renderizador limita a resolução durante a rolagem.
 4. A abertura usa movimento automático sem botão de pausa. A alternância entre movimento normal e reduzido foi testada com a página aberta.
 
-## Entrega estática
+### Entrega estática
 
 O Dockerfile inclui o módulo da maquete. A verificação local encontrou os 24 arquivos esperados e todas as dependências de JavaScript. Na revisão anterior, a configuração e o binário do Nginx extraídos da imagem serviram a página. A verificação de saúde, os tipos MIME de módulos JavaScript, as respostas 404 e a navegação com e sem movimento passaram. O daemon Docker não estava acessível para montar e executar o contêiner.
 
-## Limites da verificação
+### Limites da verificação
 
 Celular e tablet foram emulados. Não houve teste em aparelhos físicos, Safari ou Firefox. O teste não enviou mensagem nem validou recebimento pelo Google Ads. A maquete é ilustrativa e não representa um imóvel cadastrado.
 

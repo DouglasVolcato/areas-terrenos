@@ -4,8 +4,14 @@ const header = document.querySelector('.topbar');
 const menu = header.querySelector('.menu');
 const links = [...header.querySelectorAll('nav a')];
 const sections = [...document.querySelectorAll('.chapter')];
-const narrow = matchMedia('(max-width: 900px)');
+const motion = header.querySelector('.motion');
+const motionButton = motion.querySelector('button');
+const effects = motion.querySelector('fieldset');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const reducedData = matchMedia('(prefers-reduced-data: reduce)');
+const connection = navigator.connection;
+let scene;
+let scheduled = false;
 
 function setMenu(open) {
     header.classList.toggle('opened', open);
@@ -13,20 +19,37 @@ function setMenu(open) {
     menu.setAttribute('aria-label', open ? 'Fechar menu' : 'Abrir menu');
     if (open) links[0].focus({preventScroll: true});
 }
-menu.addEventListener('click', () => setMenu(!header.classList.contains('opened')));
+function setEffects(open) {
+    effects.hidden = !open;
+    motionButton.setAttribute('aria-expanded', String(open));
+    if (open) effects.querySelector(':checked').focus({preventScroll: true});
+}
+menu.addEventListener('click', () => {
+    setEffects(false);
+    setMenu(!header.classList.contains('opened'));
+});
+motionButton.addEventListener('click', () => {
+    setMenu(false);
+    setEffects(effects.hidden);
+});
 document.addEventListener('click', event => {
     if (!menu.contains(event.target)) setMenu(false);
+    if (!motion.contains(event.target)) setEffects(false);
 });
 document.addEventListener('focusin', event => {
     if (!header.contains(event.target)) setMenu(false);
+    if (!motion.contains(event.target)) setEffects(false);
 });
 document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && header.classList.contains('opened')) {
+    if (event.key !== 'Escape') return;
+    if (!effects.hidden) {
+        setEffects(false);
+        motionButton.focus();
+    } else if (header.classList.contains('opened')) {
         setMenu(false);
         menu.focus();
     }
 });
-narrow.addEventListener('change', () => setMenu(false));
 
 document.querySelectorAll('.whatsapp').forEach(link => {
     link.addEventListener('click', () => {
@@ -39,9 +62,38 @@ const ticker = document.querySelector('.ticker');
 const repeat = ticker.querySelector('ul').cloneNode(true);
 repeat.setAttribute('aria-hidden', 'true');
 ticker.append(repeat);
-ticker.classList.add('running');
 
-const steps = [...document.querySelectorAll('details')];
+function applyMotion() {
+    const light = reduced.matches || reducedData.matches || connection?.saveData;
+    const choice = effects.querySelector(':checked').value;
+    effects.querySelector('small').textContent = light ? 'Leves' : 'Completas';
+    const mode = choice === 'auto' ? (light ? 'light' : 'full') : choice;
+    document.documentElement.dataset.motion = mode;
+    ticker.classList.toggle('running', mode === 'full');
+    scene?.setMotion(mode);
+}
+// A manual choice survives reloads. Private browsing may deny storage.
+const motionKey = 'volcato-motion';
+try {
+    const saved = localStorage.getItem(motionKey);
+    const option = [...effects.elements].find(input => input.value === saved);
+    if (option) option.checked = true;
+} catch { /* Keep automatic mode. */ }
+motion.hidden = false;
+effects.addEventListener('change', event => {
+    applyMotion();
+    try {
+        localStorage.setItem(motionKey, event.target.value);
+    } catch { /* The choice still applies to this page. */ }
+});
+for (const preference of [reduced, reducedData]) {
+    if (preference.addEventListener) preference.addEventListener('change', applyMotion);
+    else preference.addListener(applyMotion);
+}
+connection?.addEventListener?.('change', applyMotion);
+applyMotion();
+
+const steps = [...document.querySelectorAll('.steps details')];
 steps.forEach((step, index) => {
     step.addEventListener('toggle', () => {
         if (!step.open) return;
@@ -51,8 +103,6 @@ steps.forEach((step, index) => {
     });
 });
 
-let scene;
-let scheduled = false;
 function update() {
     if (scheduled) return;
     scheduled = true;
@@ -60,22 +110,29 @@ function update() {
         scheduled = false;
         const y = scrollY;
         const threshold = innerHeight * .42;
-        const current = sections.findLast(section => section.getBoundingClientRect().top <= threshold);
-        const hash = current === sections[1] ? '#inicio' : '#' + current?.id;
+        let current = sections[0];
+        for (const section of sections) {
+            if (section.getBoundingClientRect().top <= threshold) current = section;
+        }
+        if (y + innerHeight >= document.documentElement.scrollHeight - 1) current = sections[sections.length-1];
         header.classList.toggle('scrolled', y > 20);
         sections[0].classList.toggle('leaving', y > innerHeight * .095);
         links.forEach(link => {
-            if (link.hash === hash) link.setAttribute('aria-current', 'location');
+            if (link.hash === '#' + current.id) link.setAttribute('aria-current', 'location');
             else link.removeAttribute('aria-current');
         });
         scene?.draw();
     });
 }
 window.addEventListener('scroll', update, {passive: true});
-window.addEventListener('resize', update);
+window.addEventListener('resize', () => {
+    if (!menu.offsetWidth) setMenu(false);
+    update();
+});
 window.addEventListener('pageshow', update);
 update();
 import('./landscape.js').then(({createLandscape}) => {
-    scene = createLandscape(sections, narrow, reduced, update);
+    scene = createLandscape(sections, update);
+    scene.setMotion(document.documentElement.dataset.motion);
     update();
-}).catch(() => document.body.classList.add('static-scene'));
+}).catch(error => console.warn('Usando animações em CSS.', error));

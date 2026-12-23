@@ -141,9 +141,9 @@ const edges = [
     [[481,561],[674,471]], [[1267,447],[1030,357]],
     [[766,747],[966,614]], [[575,253],[790,187]]
 ];
-function lights(ctx,time) {
+function lights(ctx,time,canDrawCars) {
     ctx.clearRect(0,0,1536,1024);
-    traffic(ctx,time);
+    if (canDrawCars) traffic(ctx,time);
     ctx.save();
     ctx.globalCompositeOperation='lighter';
     for (const [i,[a,b]] of edges.entries()) {
@@ -165,7 +165,9 @@ export function createMiniature(model,update) {
     const canvas = model.querySelector('.model-surface');
     const landmarks = model.querySelector('.landmarks');
     const pin = model.querySelector('.marker svg');
-    const ctx = model.querySelector('.traffic').getContext('2d');
+    const trafficCanvas = model.querySelector('.traffic');
+    const ctx = trafficCanvas.getContext('2d');
+    const canDrawCars = ctx && typeof ctx.roundRect === 'function';
     let render;
     image.addEventListener('load',update);
     canvas.addEventListener('webglcontextlost',event => {
@@ -182,11 +184,21 @@ export function createMiniature(model,update) {
         const scale = Math.min(1, width*Math.max(1.5,devicePixelRatio)/1536);
         canvas.width = Math.round(1632*scale);
         canvas.height = Math.round(1120*scale);
+        if (!ctx) return;
         ctx.canvas.width = Math.round(1536*scale);
         ctx.canvas.height = Math.round(1024*scale);
         ctx.setTransform(scale,0,0,scale,0,0);
     }
-    function draw(time,pointer,amount) {
+    function reset() {
+        rig.classList.remove('ready');
+        rig.style.removeProperty('transform');
+        landmarks.style.removeProperty('transform');
+        pin.style.removeProperty('transform');
+        ctx?.clearRect(0,0,1536,1024);
+    }
+    function draw(time,pointer,amount,light) {
+        if (ctx) lights(ctx,light ? time * .55 : time,canDrawCars);
+        if (light) return;
         if (render === undefined && image.naturalWidth && image.complete) {
             try {
                 render = surface(canvas,image);
@@ -220,7 +232,6 @@ export function createMiniature(model,update) {
             landmarks.style.removeProperty('transform');
             pin.style.removeProperty('transform');
         }
-        lights(ctx,time);
     }
-    return {resize,draw};
+    return {resize,draw,reset};
 }

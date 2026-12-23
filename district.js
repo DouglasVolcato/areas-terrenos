@@ -523,7 +523,8 @@ function route(left,right,top,bottom,radii,count,speed,offset) {
     corner(left+a,top+a,a,Math.PI);
     return Array.from({length:count},(_,i) => time => {
         const s = ((offset+i/count)*length+speed*time%length+length)%length;
-        const part = parts.findLast(p => s>=p.start);
+        let part = parts[parts.length - 1];
+        for (let j = parts.length - 2; s < part.start && j >= 0; j--) part = parts[j];
         const pose = part.sample(s-part.start);
         if (speed<0) { pose[2]*=-1; pose[3]*=-1; }
         return pose;
